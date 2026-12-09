@@ -1,0 +1,180 @@
+From d5740c06ca5522f549a15c0777249480a0ebc6c6 Mon Sep 17 00:00:00 2001
+From: Gokul Jayan <66523-gokul.jayan@users.noreply.drupalcode.org>
+Date: Thu, 5 Mar 2026 18:57:14 +0530
+Subject: [PATCH 1/2] PHP 8.4 deprecation fix.
+
+---
+ image_effects.services.yml                   | 6 +++---
+ src/Plugin/ColorSelectorPluginManager.php    | 3 +++
+ src/Plugin/FontSelectorPluginManager.php     | 3 +++
+ src/Plugin/ImageEffectsPluginManagerBase.php | 9 +++++++--
+ src/Plugin/ImageSelectorPluginManager.php    | 3 +++
+ 5 files changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/image_effects.services.yml b/image_effects.services.yml
+index 6de2469..cb42398 100644
+--- a/image_effects.services.yml
++++ b/image_effects.services.yml
+@@ -4,13 +4,13 @@ services:
+     arguments: ['image_effects']
+   Drupal\image_effects\Plugin\ColorSelectorPluginManager:
+     parent: default_plugin_manager
+-    arguments: ['@config.factory']
++    arguments: ['@config.factory', '@logger.channel.image_effects']
+   Drupal\image_effects\Plugin\ImageSelectorPluginManager:
+     parent: default_plugin_manager
+-    arguments: ['@config.factory']
++    arguments: ['@config.factory', '@logger.channel.image_effects']
+   Drupal\image_effects\Plugin\FontSelectorPluginManager:
+     parent: default_plugin_manager
+-    arguments: ['@config.factory']
++    arguments: ['@config.factory', '@logger.channel.image_effects']
+   image_effects.converter:
+     class: Drupal\image_effects\ImageEffectsConverter
+
+diff --git a/src/Plugin/ColorSelectorPluginManager.php b/src/Plugin/ColorSelectorPluginManager.php
+index fd36f85..058d8ce 100644
+--- a/src/Plugin/ColorSelectorPluginManager.php
++++ b/src/Plugin/ColorSelectorPluginManager.php
+@@ -9,6 +9,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\image_effects\Plugin\Attribute\ColorSelector;
++use Psr\Log\LoggerInterface;
+
+ /**
+  * Plugin manager for ColorSelector plugins.
+@@ -20,6 +21,7 @@ class ColorSelectorPluginManager extends ImageEffectsPluginManagerBase implement
+     CacheBackendInterface $cache_backend,
+     ModuleHandlerInterface $module_handler,
+     ConfigFactoryInterface $configFactory,
++    LoggerInterface $logger,
+   ) {
+     parent::__construct(
+       "Plugin/image_effects/ColorSelector",
+@@ -27,6 +29,7 @@ class ColorSelectorPluginManager extends ImageEffectsPluginManagerBase implement
+       $module_handler,
+       $configFactory,
+       ColorSelector::class,
++      $logger,
+     );
+     $this->alterInfo("image_effects_color_selector_plugin_info");
+     $this->setCacheBackend($cache_backend, "image_effects_color_selector_plugins");
+diff --git a/src/Plugin/FontSelectorPluginManager.php b/src/Plugin/FontSelectorPluginManager.php
+index 93d566a..c5819a5 100644
+--- a/src/Plugin/FontSelectorPluginManager.php
++++ b/src/Plugin/FontSelectorPluginManager.php
+@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\image_effects\Plugin\Attribute\FontSelector;
++use Psr\Log\LoggerInterface;
+
+ /**
+  * Plugin manager for FontSelector plugins.
+@@ -19,6 +20,7 @@ class FontSelectorPluginManager extends ImageEffectsPluginManagerBase {
+     CacheBackendInterface $cache_backend,
+     ModuleHandlerInterface $module_handler,
+     ConfigFactoryInterface $configFactory,
++    LoggerInterface $logger,
+   ) {
+     parent::__construct(
+       "Plugin/image_effects/FontSelector",
+@@ -26,6 +28,7 @@ class FontSelectorPluginManager extends ImageEffectsPluginManagerBase {
+       $module_handler,
+       $configFactory,
+       FontSelector::class,
++      $logger,
+     );
+     $this->alterInfo("image_effects_font_selector_plugin_info");
+     $this->setCacheBackend($cache_backend, "image_effects_font_selector_plugins");
+diff --git a/src/Plugin/ImageEffectsPluginManagerBase.php b/src/Plugin/ImageEffectsPluginManagerBase.php
+index a1aa802..0a97c8b 100644
+--- a/src/Plugin/ImageEffectsPluginManagerBase.php
++++ b/src/Plugin/ImageEffectsPluginManagerBase.php
+@@ -8,6 +8,7 @@ use Drupal\Component\Render\FormattableMarkup;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Psr\Log\LoggerInterface;
+
+ /**
+  * Plugin manager for ColorSelector plugins.
+@@ -20,6 +21,8 @@ abstract class ImageEffectsPluginManagerBase extends DefaultPluginManager {
+     ModuleHandlerInterface $module_handler,
+     protected readonly ConfigFactoryInterface $configFactory,
+     string $pluginAttributeClass,
++    protected readonly LoggerInterface $logger,
++
+   ) {
+     parent::__construct(
+       $pluginNamespace,
+@@ -58,9 +61,11 @@ abstract class ImageEffectsPluginManagerBase extends DefaultPluginManager {
+
+     // Check if plugin is available.
+     if (!isset($plugins[$plugin_id]) || !class_exists($plugins[$plugin_id]['class'])) {
++      $this->logger->error("image_effects @type handling plugin '@plugin_id' is no longer available.", [
++        '@type' => $this->getType(),
++        '@plugin_id' => $plugin_id,
++      ]);
+       $plugin_id = NULL;
+-      // @todo Change to a logged error.
+-      trigger_error("image_effects " . $this->getType() . " handling plugin '$plugin_id' is no longer available.", E_USER_ERROR);
+     }
+
+     return $this->createInstance($plugin_id, ['plugin_type' => $this->getType()]);
+diff --git a/src/Plugin/ImageSelectorPluginManager.php b/src/Plugin/ImageSelectorPluginManager.php
+index 356752a..c53b986 100644
+--- a/src/Plugin/ImageSelectorPluginManager.php
++++ b/src/Plugin/ImageSelectorPluginManager.php
+@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\image_effects\Plugin\Attribute\ImageSelector;
++use Psr\Log\LoggerInterface;
+
+ /**
+  * Plugin manager for ImageSelector plugins.
+@@ -19,6 +20,7 @@ class ImageSelectorPluginManager extends ImageEffectsPluginManagerBase {
+     CacheBackendInterface $cache_backend,
+     ModuleHandlerInterface $module_handler,
+     ConfigFactoryInterface $configFactory,
++    LoggerInterface $logger,
+   ) {
+     parent::__construct(
+       "Plugin/image_effects/ImageSelector",
+@@ -26,6 +28,7 @@ class ImageSelectorPluginManager extends ImageEffectsPluginManagerBase {
+       $module_handler,
+       $configFactory,
+       ImageSelector::class,
++      $logger,
+     );
+     $this->alterInfo("image_effects_image_selector_plugin_info");
+     $this->setCacheBackend($cache_backend, "image_effects_image_selector_plugins");
+--
+GitLab
+
+
+From 234b912499100ae0662c8ce45ffdafc2ad1c54e8 Mon Sep 17 00:00:00 2001
+From: Artem  Dmitriiev <a.dmitriiev@1xinternet.de>
+Date: Thu, 16 Jul 2026 15:37:31 +0200
+Subject: [PATCH 2/2] Fix phpcs
+
+---
+ src/Plugin/ImageEffectsPluginManagerBase.php | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/src/Plugin/ImageEffectsPluginManagerBase.php b/src/Plugin/ImageEffectsPluginManagerBase.php
+index 0a97c8b..d52eb62 100644
+--- a/src/Plugin/ImageEffectsPluginManagerBase.php
++++ b/src/Plugin/ImageEffectsPluginManagerBase.php
+@@ -22,7 +22,6 @@ abstract class ImageEffectsPluginManagerBase extends DefaultPluginManager {
+     protected readonly ConfigFactoryInterface $configFactory,
+     string $pluginAttributeClass,
+     protected readonly LoggerInterface $logger,
+-
+   ) {
+     parent::__construct(
+       $pluginNamespace,
+--
+GitLab
