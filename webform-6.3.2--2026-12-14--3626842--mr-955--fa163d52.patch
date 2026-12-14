@@ -1,14 +1,10 @@
-Index: src/Plugin/WebformElement/WebformManagedFileBase.php
-IDEA additional info:
-Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
-<+>UTF-8
-===================================================================
 diff --git a/src/Plugin/WebformElement/WebformManagedFileBase.php b/src/Plugin/WebformElement/WebformManagedFileBase.php
---- a/src/Plugin/WebformElement/WebformManagedFileBase.php	(revision 19b86bcb011c857f67d7898929df98d58db95c4e)
-+++ b/src/Plugin/WebformElement/WebformManagedFileBase.php	(revision 7d804d5f0fe36f22020f6e1b01247e22063ba083)
-@@ -897,10 +897,26 @@
-       $fids = array_map('intval', array_filter(explode(' ', $input['fids'])));
-       foreach ($fids as $fid) {
+index 02beaac..47768ff 100644
+--- a/src/Plugin/WebformElement/WebformManagedFileBase.php
++++ b/src/Plugin/WebformElement/WebformManagedFileBase.php
+@@ -957,10 +957,26 @@ abstract class WebformManagedFileBase extends WebformElementBase implements Webf
+           continue;
+         }
          $file = File::load($fid);
 -        $is_invalid = (!$file || !$file->isTemporary() || !$file->access('download'));
 +        // Only temporary files owned by the current user can be reused.
