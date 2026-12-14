@@ -1,18 +1,12 @@
-From fb63506c6ef669312445ac90c24d4fea04cd456d Mon Sep 17 00:00:00 2001
-From: Mickael Silvert <mike@silvert.info>
-Date: Wed, 30 Sep 2026 12:21:54 +0200
-Subject: [PATCH 1/2] Issue #3626842 by alexmcc5552: Anonymous users can no
- longer reuse uploaded files when File Entity is enabled
-
----
- .../WebformElement/WebformManagedFileBase.php   | 17 ++++++++++++++++-
- 1 file changed, 16 insertions(+), 1 deletion(-)
-
+Index: src/Plugin/WebformElement/WebformManagedFileBase.php
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
 diff --git a/src/Plugin/WebformElement/WebformManagedFileBase.php b/src/Plugin/WebformElement/WebformManagedFileBase.php
-index 90eacb7b7..81bb8f669 100644
---- a/src/Plugin/WebformElement/WebformManagedFileBase.php
-+++ b/src/Plugin/WebformElement/WebformManagedFileBase.php
-@@ -897,10 +897,25 @@ abstract class WebformManagedFileBase extends WebformElementBase implements Webf
+--- a/src/Plugin/WebformElement/WebformManagedFileBase.php	(revision 19b86bcb011c857f67d7898929df98d58db95c4e)
++++ b/src/Plugin/WebformElement/WebformManagedFileBase.php	(revision 7d804d5f0fe36f22020f6e1b01247e22063ba083)
+@@ -897,10 +897,26 @@
        $fids = array_map('intval', array_filter(explode(' ', $input['fids'])));
        foreach ($fids as $fid) {
          $file = File::load($fid);
@@ -32,42 +26,11 @@ index 90eacb7b7..81bb8f669 100644
 +          && \Drupal::currentUser()->isAnonymous()
 +          && \Drupal::service('stream_wrapper_manager')->getScheme($file->getFileUri()) !== 'public') {
 +          // Only the browser session that uploaded a non-public file may reuse
-+          // it. @see file_save_upload()
-+          $allowed_fids = \Drupal::request()->getSession()->get('anonymous_allowed_file_ids', []);
++          // it. Read through the session service, to avoid a LogicException.
++          // @see file_save_upload()
++          $allowed_fids = \Drupal::service('session')->get('anonymous_allowed_file_ids', []);
 +          $is_invalid = empty($allowed_fids[$file->id()]);
 +        }
          if (!$is_invalid && \Drupal::currentUser()->isAnonymous()) {
            // Use core's HMAC check for anonymous temporary file reuse.
            // @see \Drupal\file\Element\ManagedFile::valueCallback()
---
-GitLab
-
-
-From fa163d52e4e9294f1cd10f5f163988c6236b7973 Mon Sep 17 00:00:00 2001
-From: Mickael Silvert <mike@silvert.info>
-Date: Wed, 30 Sep 2026 12:43:39 +0200
-Subject: [PATCH 2/2] Issue #3626842 by yepa: use session service to avoid a
- LogicException
-
----
- src/Plugin/WebformElement/WebformManagedFileBase.php | 5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
-
-diff --git a/src/Plugin/WebformElement/WebformManagedFileBase.php b/src/Plugin/WebformElement/WebformManagedFileBase.php
-index 81bb8f669..034ebc14b 100644
---- a/src/Plugin/WebformElement/WebformManagedFileBase.php
-+++ b/src/Plugin/WebformElement/WebformManagedFileBase.php
-@@ -912,8 +912,9 @@ abstract class WebformManagedFileBase extends WebformElementBase implements Webf
-           && \Drupal::currentUser()->isAnonymous()
-           && \Drupal::service('stream_wrapper_manager')->getScheme($file->getFileUri()) !== 'public') {
-           // Only the browser session that uploaded a non-public file may reuse
--          // it. @see file_save_upload()
--          $allowed_fids = \Drupal::request()->getSession()->get('anonymous_allowed_file_ids', []);
-+          // it. Read through the session service, to avoid a LogicException.
-+          // @see file_save_upload()
-+          $allowed_fids = \Drupal::service('session')->get('anonymous_allowed_file_ids', []);
-           $is_invalid = empty($allowed_fids[$file->id()]);
-         }
-         if (!$is_invalid && \Drupal::currentUser()->isAnonymous()) {
---
-GitLab
