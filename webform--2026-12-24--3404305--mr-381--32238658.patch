@@ -1,0 +1,24 @@
+From 322386589f5002fbdae97a1807f6a9ff785023fb Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?B=C3=A1lint=20Csuthy?=
+ <31575-pasqualle@users.noreply.drupalcode.org>
+Date: Mon, 27 Nov 2023 10:39:53 +0000
+Subject: [PATCH] Update webform_options_custom.schema.yml
+
+---
+ .../config/schema/webform_options_custom.schema.yml              | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/modules/webform_options_custom/config/schema/webform_options_custom.schema.yml b/modules/webform_options_custom/config/schema/webform_options_custom.schema.yml
+index a516c831d..03f5d9be7 100644
+--- a/modules/webform_options_custom/config/schema/webform_options_custom.schema.yml
++++ b/modules/webform_options_custom/config/schema/webform_options_custom.schema.yml
+@@ -25,6 +25,7 @@
+       type: text
+       label: 'HTML/SVG markup'
+       webform_type: twig
++      translatable: false
+     url:
+       type: label
+       label: 'HTML/SVG URL'
+--
+GitLab
